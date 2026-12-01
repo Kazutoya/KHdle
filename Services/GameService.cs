@@ -62,6 +62,8 @@ public class GameService
 
     public IReadOnlyList<GameMode> Modes => _modes.Values.OrderBy(m => m.Order).ToList();
 
+    public static DateOnly ArchiveStartDate { get; } = new(2026, 12, 1);
+
     public GameMode? GetMode(string? id) =>
         id is not null && _modes.TryGetValue(id, out var m) ? m : null;
 

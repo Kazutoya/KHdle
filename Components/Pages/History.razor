@@ -1,0 +1,99 @@
+@page "/khdle/historique"
+@using System.Globalization
+@using KingdomHeartsDle.Services
+@inject GameService Game
+@inject I18n T
+@inject NavigationManager Nav
+
+<PageTitle>@T["history.title"] – KHdle</PageTitle>
+
+<section class="hero">
+    <h1>@T["history.title"]</h1>
+    <p>@T["history.intro"]</p>
+</section>
+
+<form class="archive-picker" @onsubmit="LoadDate" @onsubmit:preventDefault="true">
+    <label for="archive-date">@T["history.date"]</label>
+    <div class="archive-picker-controls">
+        <input id="archive-date"
+               type="date"
+               min="@MinDate"
+               max="@MaxDate"
+               required
+               value="@dateInput"
+               @onchange="OnDateInput" />
+        <button class="btn" type="submit">@T["history.loadDate"]</button>
+    </div>
+    @if (dateError is not null)
+    {
+        <p class="archive-error" role="alert">@dateError</p>
+    }
+</form>
+
+<section class="mode-grid">
+    @foreach (var mode in Game.Modes)
+    {
+        <a class="mode-card" href="@($"khdle/jeu/{Uri.EscapeDataString(mode.Id)}?date={dateInput}")">
+            <img class="portait md" src="@mode.Icon" alt="" width="50" height="50" loading="lazy" decoding="async" />
+            <h2>@T.Data(mode.Title)</h2>
+            <p>@T.Data(mode.Description)</p>
+            <span class="item-icon" aria-hidden="true">➜</span>
+        </a>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "date")]
+    public string? DateQuery { get; set; }
+
+    private DateOnly selectedDate;
+    private string dateInput = "";
+    private string? dateError;
+
+    private string MinDate => GameService.ArchiveStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private string MaxDate => Game.Today().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    protected override void OnParametersSet()
+    {
+        var latestArchiveDate = Game.Today();
+        selectedDate = latestArchiveDate;
+        dateError = null;
+
+        if (!string.IsNullOrWhiteSpace(DateQuery))
+        {
+            if (DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var requestedDate)
+                && requestedDate >= GameService.ArchiveStartDate
+                && requestedDate <= latestArchiveDate)
+            {
+                selectedDate = requestedDate;
+            }
+            else
+            {
+                dateError = T["history.invalidDate"];
+            }
+        }
+
+        dateInput = selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    private void OnDateInput(ChangeEventArgs e)
+    {
+        dateInput = e.Value?.ToString() ?? "";
+        dateError = null;
+    }
+
+    private void LoadDate()
+    {
+        if (!DateOnly.TryParseExact(dateInput, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var requestedDate)
+            || requestedDate < GameService.ArchiveStartDate
+            || requestedDate > Game.Today())
+        {
+            dateError = T["history.invalidDate"];
+            return;
+        }
+
+        selectedDate = requestedDate;
+        dateError = null;
+        Nav.NavigateTo($"/khdle/historique?date={selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+    }
+}

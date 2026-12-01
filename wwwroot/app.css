@@ -228,6 +228,18 @@ h1:focus { outline: none; }
 .play-head h1 { margin: 0; font-size: 1.6rem; color: var(--gold-2); }
 .play-head p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem;}
 
+.archive-picker { display: grid; justify-items: center; gap: 0.5rem; margin: 0 auto 1.25rem; }
+.archive-picker label { color: var(--muted); }
+.archive-picker-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.archive-picker input {
+    padding: 0.6rem 0.75rem;
+    color: var(--text);
+    background: rgba(7, 11, 31, 0.9);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+}
+.archive-error { margin: 0.5rem 0; color: var(--wrong); text-align: center; }
+
 .guess-box { position: relative; max-width: 450px; margin: 0 auto 0.75rem; }
 
 .guess-input {

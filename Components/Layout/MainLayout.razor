@@ -17,6 +17,9 @@
                 <p>@T.Data(mode.Title)</p>
             </NavLink>
         }
+        <NavLink href="khdle/historique" class="mode-link" ActiveClass="active">
+            <p>@T["layout.archive"]</p>
+        </NavLink>
     </nav>
     <div class="lang-switch" role="group" aria-label="@T["layout.language"]">
         @foreach (var lang in KingdomHeartsDle.Services.I18n.SupportedLanguages)

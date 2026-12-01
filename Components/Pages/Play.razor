@@ -1,4 +1,5 @@
 @page "/khdle/jeu/{ModeId}"
+@using System.Globalization
 @using System.Text.Json
 @using KingdomHeartsDle.Models
 @using KingdomHeartsDle.Services
@@ -8,6 +9,7 @@
 @inject I18n T
 @inject ProtectedLocalStorage Storage
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 
 @if (mode is null)
 {
@@ -27,14 +29,42 @@ else
         <p>@T.Data(mode.Description)</p>
     </section>
 
-    @if (won)
+    @if (puzzleDate != Game.Today()){
+    <form class="archive-picker" @onsubmit="LoadDate" @onsubmit:preventDefault="true">
+        <label for="archive-date">@T["play.archiveDate"]</label>
+        <div class="archive-picker-controls">
+            <input id="archive-date"
+                   type="date"
+                   min="@MinDate"
+                   max="@MaxDate"
+                   required
+                   value="@dateInput"
+                   @onchange="OnDateInput" />
+            <button class="btn" type="submit">@T["play.loadDate"]</button>
+            @if (puzzleDate != Game.Today())
+            {
+                <button class="btn" type="button" @onclick="GoToToday">@T["play.today"]</button>
+            }
+        </div>
+        @if (dateError is not null)
+        {
+            <p class="archive-error" role="alert">@dateError</p>
+        }
+    </form>
+    }
+
+    @if (invalidDateQuery)
+    {
+        <p class="archive-error" role="alert">@T["play.invalidDate"]</p>
+    }
+    else if (won)
     {
         <section class="victory">
             <h2>@T["play.win"]</h2>
             <img class="portrait lg" src="@Img.Url(mode, target!)" alt="" width="150" height="150" loading="lazy" decoding="async" />
             <p>@T["play.answerWas"] <strong>@T.Data(target!.Name)</strong>. @T["play.foundIn"] <strong>@guesses.Count</strong> @T.Guesses(guesses.Count).</p>
             <button class="btn" @onclick="ShareAsync">@(copied ? T["play.copied"] : T["play.copy"])</button>
-            <p class="muted">@T["play.next"]</p>
+            <p class="muted">@(puzzleDate == Game.Today() ? T["play.next"] : T["play.archiveReplay"])</p>
         </section>
     }
     else
@@ -66,7 +96,10 @@ else
         </section>
     }
 
-    <p class="counter">@(guesses.Count == 0 ? T["play.noGuess"] : $"{guesses.Count} {T.Guesses(guesses.Count)}")</p>
+    @if (!invalidDateQuery)
+    {
+        <p class="counter">@(guesses.Count == 0 ? T["play.noGuess"] : $"{guesses.Count} {T.Guesses(guesses.Count)}")</p>
+    }
 
     @if (guesses.Count > 0)
     {
@@ -123,46 +156,76 @@ else
 
 @code {
     [Parameter] public string ModeId { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "date")]
+    public string? DateQuery { get; set; }
 
     private GameMode? mode;
     private Entry? target;
-    private DateOnly today;
+    private DateOnly puzzleDate;
     private readonly List<Entry> guesses = new();
     private List<Entry> suggestions = new();
     private string query = "";
+    private string dateInput = "";
+    private string? dateError;
     private bool loaded;
     private bool won;
     private bool copied;
+    private bool invalidDateQuery;
     private string? loadedFor;
 
-    private string StorageKey => SavedState.Key(mode!.Id, today);
+    private string StorageKey => SavedState.Key(mode!.Id, puzzleDate);
+    private string MinDate => GameService.ArchiveStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private string MaxDate => Game.Today().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     protected override void OnParametersSet()
     {
         var newMode = Game.GetMode(ModeId);
-        if (newMode?.Id == mode?.Id && mode is not null) return;
+        var currentDate = Game.Today();
+        var selectedDate = currentDate;
+        var hasInvalidDate = false;
+
+        if (!string.IsNullOrWhiteSpace(DateQuery))
+        {
+            if (DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var requestedDate)
+                && requestedDate >= GameService.ArchiveStartDate
+                && requestedDate <= currentDate)
+            {
+                selectedDate = requestedDate;
+            }
+            else
+            {
+                hasInvalidDate = true;
+            }
+        }
+
+        if (newMode?.Id == mode?.Id && mode is not null && selectedDate == puzzleDate && hasInvalidDate == invalidDateQuery)
+            return;
 
         mode = newMode;
+        puzzleDate = selectedDate;
         guesses.Clear();
         suggestions = new();
         query = "";
         won = false;
         copied = false;
+        dateError = null;
+        invalidDateQuery = hasInvalidDate;
         loaded = false;
         loadedFor = null;
+        dateInput = selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         if (mode is not null)
         {
-            today = Game.Today();
-            target = Game.GetTarget(mode, today);
+            target = Game.GetTarget(mode, puzzleDate);
         }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Le stockage navigateur n'est accessible qu'après le premier rendu interactif.
-        if (mode is null || loadedFor == mode.Id) return;
-        loadedFor = mode.Id;
+        var key = mode is null ? null : $"{mode.Id}:{puzzleDate:yyyy-MM-dd}";
+        if (mode is null || invalidDateQuery || loadedFor == key) return;
+        loadedFor = key;
 
         try
         {
@@ -187,6 +250,37 @@ else
 
         loaded = true;
         StateHasChanged();
+    }
+
+    private void LoadDate()
+    {
+        if (!DateOnly.TryParseExact(dateInput, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var selectedDate)
+            || selectedDate < GameService.ArchiveStartDate
+            || selectedDate > Game.Today())
+        {
+            dateError = T["play.invalidDate"];
+            return;
+        }
+
+        NavigateToDate(selectedDate);
+    }
+
+    private void OnDateInput(ChangeEventArgs e)
+    {
+        dateInput = e.Value?.ToString() ?? "";
+        dateError = null;
+    }
+
+    private void GoToToday() => NavigateToDate(Game.Today());
+
+    private void NavigateToDate(DateOnly date)
+    {
+        dateError = null;
+        var url = $"/khdle/jeu/{Uri.EscapeDataString(mode!.Id)}";
+        if (date != Game.Today())
+            url += $"?date={date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+
+        Nav.NavigateTo(url);
     }
 
     private void OnInput(ChangeEventArgs e)
@@ -217,7 +311,7 @@ else
     {
         var lines = new List<string>
         {
-            $"KHdle – {T.Data(mode!.Title)} – {today.ToString("d", System.Globalization.CultureInfo.CurrentCulture)}",
+            $"KHdle – {T.Data(mode!.Title)} – {puzzleDate.ToString("d", CultureInfo.CurrentCulture)}",
             $"{T["play.foundIn"]} {guesses.Count} {T.Guesses(guesses.Count)}"
         };
 
