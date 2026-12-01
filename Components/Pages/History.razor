@@ -1,6 +1,11 @@
-@page "/khdle/historique"
+@page "/khdle/archives"
 @using System.Globalization
 @using KingdomHeartsDle.Services
+@using KingdomHeartsDle.Models
+@using System.Security.Cryptography
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject ProtectedLocalStorage Storage
 @inject GameService Game
 @inject I18n T
 @inject NavigationManager Nav
@@ -33,10 +38,28 @@
 <section class="mode-grid">
     @foreach (var mode in Game.Modes)
     {
+        statuses.TryGetValue(mode.Id, out var status);
         <a class="mode-card" href="@($"khdle/jeu/{Uri.EscapeDataString(mode.Id)}?date={dateInput}")">
             <img class="portait md" src="@mode.Icon" alt="" width="50" height="50" loading="lazy" decoding="async" />
             <h2>@T.Data(mode.Title)</h2>
             <p>@T.Data(mode.Description)</p>
+            <span class="mode-status-row">
+                @if (loaded)
+                {
+                    @if (status is { Won: true })
+                    {
+                        <span class="mode-status done">@T.Format("home.done", status.Guesses, T.Guesses(status.Guesses))</span>
+                    }
+                    else if (status is { Guesses: > 0 })
+                    {
+                        <span class="mode-status progress">@T.Format("home.progress", status.Guesses, T.Guesses(status.Guesses))</span>
+                    }
+                    else
+                    {
+                        <span class="mode-status todo">@T["home.todo"]</span>
+                    }
+                }
+            </span>
             <span class="item-icon" aria-hidden="true">➜</span>
         </a>
     }
@@ -45,6 +68,11 @@
 @code {
     [SupplyParameterFromQuery(Name = "date")]
     public string? DateQuery { get; set; }
+    private sealed record Status(int Guesses, bool Won);
+
+    private readonly Dictionary<string, Status> statuses = new();
+    private bool loaded;
+
 
     private DateOnly selectedDate;
     private string dateInput = "";
@@ -52,6 +80,37 @@
 
     private string MinDate => GameService.ArchiveStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private string MaxDate => Game.Today().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var today = Game.Today();
+        foreach (var mode in Game.Modes)
+        {
+            try
+            {
+                var saved = await Storage.GetAsync<SavedState>(SavedState.Key(mode.Id, selectedDate));
+                if (!saved.Success || saved.Value is null) continue;
+
+                // Mêmes règles que la page de jeu : seuls les noms valides comptent, une fois chacun.
+                var valid = saved.Value.Guesses
+                    .Select(n => Game.FindEntry(mode, n))
+                    .OfType<Entry>()
+                    .DistinctBy(e => e.Name)
+                    .ToList();
+                var target = Game.GetTarget(mode, selectedDate);
+                statuses[mode.Id] = new Status(valid.Count, valid.Any(e => e.Name == target.Name));
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or CryptographicException)
+            {
+                // Données du navigateur illisibles : ce mode est simplement affiché comme « À jouer ».
+            }
+        }
+
+        loaded = true;
+        StateHasChanged();
+    }
 
     protected override void OnParametersSet()
     {
@@ -94,6 +153,6 @@
 
         selectedDate = requestedDate;
         dateError = null;
-        Nav.NavigateTo($"/khdle/historique?date={selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+        Nav.NavigateTo($"/khdle/archives?date={selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
     }
 }

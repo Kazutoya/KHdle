@@ -80,7 +80,7 @@ public class I18n
         ["play.today"] = ("Aujourd'hui", "Today"),
         ["play.invalidDate"] = ("Choisis une date comprise entre le début des archives et aujourd'hui.", "Choose a date from the archive start date through today."),
         ["play.archiveReplay"] = ("Tu rejoues une ancienne énigme.", "You're replaying an archived puzzle."),
-        ["history.title"] = ("Archives des énigmes", "Puzzle archive"),
+        ["history.title"] = ("Archives", "Archive"),
         ["history.intro"] = ("Choisis une date disponible dans les archives pour rejouer l'énigme de chaque mode.", "Choose an available archive date to replay that day's puzzle in any mode."),
         ["history.date"] = ("Date de l'énigme", "Puzzle date"),
         ["history.loadDate"] = ("Afficher les énigmes", "Show puzzles"),
