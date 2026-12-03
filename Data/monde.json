@@ -15,7 +15,7 @@
   "entries": [
     { "name": "Îles du Destin", "values": { "franchise": "Original KH", "cadre": "Île", "perso": "-", "jeu": "Kingdom Hearts I", "annee": "2002" } },
     { "name": "Ville de Traverse", "values": { "franchise": "Original KH", "cadre": "Ville", "perso": "-", "jeu": "Kingdom Hearts I", "annee": "2002" } },
-    { "name": "Château Disney", "values": { "franchise": "Disney", "cadre": "Château", "perso": "-", "jeu": "Kingdom Hearts I" }, "annee": "1928" },
+    { "name": "Château Disney", "values": { "franchise": "Disney", "cadre": "Château", "perso": "-", "jeu": "Kingdom Hearts I" , "annee": "1928" } },
     { "name": "Pays des Merveilles", "values": { "franchise": "Disney", "cadre": "Pays", "perso": "-", "jeu": "Kingdom Hearts I", "annee": "1951" } },
     { "name": "Colisée de l'Olympe", "values": { "franchise": "Disney", "cadre": "Arène", "perso": "-", "jeu": "Kingdom Hearts I", "annee": "1997" } },
     { "name": "Jungle Profonde", "values": { "franchise": "Disney", "cadre": "Jungle", "perso": "Tarzan", "jeu": "Kingdom Hearts I", "annee": "1999" } },

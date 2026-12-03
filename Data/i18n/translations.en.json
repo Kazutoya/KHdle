@@ -307,6 +307,14 @@
   "Boss Final": "Final Boss",
   "PV": "HP",
   "Nombre des Points de Vie du boss lors de sa première apparition sauf exception, par exemple Riku dans KHI sur les Îles du Destin ou Demyx dans KHII au Colisée de l'Olympe (on prend généralement le premier combat le plus marquant)": "Number of Health Points of the boss on their first apparition with exception, for example Riku in KHI at Destiny Islands, or Demyx in KHII at Olympus Coliseum (we mostly take the most significant encounter)",
+  "Arme(s) du boss": "Boss' weapon(s)",
+  "Pince": "Claw",
+  "Possession": "Possession",
+  "Explosifs": "Explosives",
+  "Corps": "Body",
+  "Langue": "Tongue",
+  "Marteau": "Hammer",
+  "Roue": "Wheel",
   "Premier jeu dans lequel le boss apparaît (même si les boss n'ont pas les mêmes statistiques entre les jeux, mais les phases différentes comptent)": "First game in which the boss appears (even if the bosses don't have the same statistics between games, but different phases matter",
 
 
